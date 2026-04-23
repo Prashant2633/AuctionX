@@ -1,0 +1,23 @@
+{
+  "name": "web3-auction-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "chain": "npx hardhat node",
+    "deploy:local": "node scripts/deployNode.mjs",
+    "test:contracts": "npx hardhat test",
+    "copy:abis": "node scripts/copyAbis.mjs"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^4.0.0",
+    "@openzeppelin/contracts": "^5.1.0",
+    "concurrently": "^8.2.2",
+    "dotenv": "^16.3.1",
+    "ethers": "^6.13.4",
+    "hardhat": "^3.3.0"
+  }
+}
