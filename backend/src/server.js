@@ -8,6 +8,8 @@ import cookieParser from 'cookie-parser';
 import auctionRoutes from './routes/auctions.js';
 import bidRoutes from './routes/bids.js';
 import authRoutes from './routes/auth.js';
+import ipfsRoutes from './routes/ipfs.js';
+import oracleRoutes from './routes/oracle.js';
 import { initSocketHandlers } from './socket/handler.js';
 import { startContractListener } from './services/contractListener.js';
 
@@ -31,6 +33,8 @@ app.use(cookieParser());
 app.use('/api/auctions', auctionRoutes);
 app.use('/api/bids', bidRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/ipfs', ipfsRoutes);
+app.use('/api/oracle', oracleRoutes);
 
 app.get('/api/health', (_, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 

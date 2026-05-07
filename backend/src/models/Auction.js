@@ -61,7 +61,7 @@ const Auction = {
         _id: makeId(),
         contractAddress: newAddr,
         assetName: '', auctionType: 'DUTCH', creator: '', status: 'ACTIVE',
-        assetURI: '', assetImage: '', factoryId: 0, metadata: {},
+        assetURI: '', assetImage: '', ipfsHash: '', factoryId: 0, metadata: {},
         createdAt: new Date(), updatedAt: new Date(),
         ...flat,
       };
@@ -75,7 +75,7 @@ const Auction = {
     const addr = (data.contractAddress || makeId()).toLowerCase();
     const doc = {
       _id: makeId(),
-      status: 'ACTIVE', assetURI: '', assetImage: '', factoryId: 0, metadata: {},
+      status: 'ACTIVE', assetURI: '', assetImage: '', ipfsHash: '', factoryId: 0, metadata: {},
       createdAt: new Date(), updatedAt: new Date(),
       ...data,
       contractAddress: addr,

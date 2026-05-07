@@ -1,5 +1,5 @@
-import React from 'react';
-import { Layers, Zap, Clock, Activity } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Layers, Zap, Clock, Activity, Signal } from 'lucide-react';
 
 /**
  * Implements real-time gas analytics and cost estimation.
@@ -7,8 +7,29 @@ import { Layers, Zap, Clock, Activity } from 'lucide-react';
  * across different network congestion levels.
  */
 export default function GasEstimator({ estimatedGas = 60138, title = "Transaction Cost Forecast" }) {
-  // Configurable Oracle Exchange Rate (Simulated live rate)
-  const ETH_TO_USD = 3450.00; 
+  const [ethToUsd, setEthToUsd] = useState(3450.00); // Default fallback
+  const [oracleActive, setOracleActive] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState(null);
+
+  useEffect(() => {
+    const fetchOraclePrice = async () => {
+      try {
+        const res = await fetch('/api/oracle/price');
+        if (res.ok) {
+          const data = await res.json();
+          setEthToUsd(data.price);
+          setOracleActive(true);
+          setLastUpdate(new Date(data.timestamp).toLocaleTimeString());
+        }
+      } catch (err) {
+        console.error('Failed to fetch oracle price:', err);
+      }
+    };
+    
+    fetchOraclePrice();
+    const interval = setInterval(fetchOraclePrice, 30000); // refresh every 30s
+    return () => clearInterval(interval);
+  }, []);
 
   const tiers = [
     { label: 'Fastest', gwei: 12, icon: Zap, color: '#f43f5e' },
@@ -20,7 +41,7 @@ export default function GasEstimator({ estimatedGas = 60138, title = "Transactio
   const calculateCost = (gwei) => {
     // gas * gwei * 1e-9 = estimated ETH
     const costEth = estimatedGas * gwei * 1e-9;
-    const costUsd = costEth * ETH_TO_USD;
+    const costUsd = costEth * ethToUsd;
     return {
       eth: costEth.toFixed(5),
       usd: costUsd.toFixed(5)
@@ -41,8 +62,14 @@ export default function GasEstimator({ estimatedGas = 60138, title = "Transactio
         <h4 style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
           {title}
         </h4>
-        <span style={{ marginLeft: 'auto', fontSize: 11, color: '#10b981', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)', padding: '2px 8px', borderRadius: 4 }}>
-          Live Chainlink Oracle (1 ETH = $3,450)
+        <span style={{ 
+          marginLeft: 'auto', fontSize: 11, color: oracleActive ? '#10b981' : '#94a3b8', 
+          background: oracleActive ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.05)', 
+          border: `1px solid ${oracleActive ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.1)'}`, 
+          padding: '4px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 
+        }}>
+          {oracleActive ? <Signal size={12} /> : <Activity size={12} />}
+          {oracleActive ? `Live Chainlink Oracle (1 ETH = $${ethToUsd.toLocaleString()})` : `Offline (1 ETH = $${ethToUsd})`}
         </span>
       </div>
 

@@ -45,7 +45,7 @@ router.get('/:address', async (req, res) => {
 // POST /api/auctions – register a newly deployed auction
 router.post('/', async (req, res) => {
   try {
-    const { contractAddress, factoryId, auctionType, assetName, assetURI, assetImage, creator, metadata } = req.body;
+    const { contractAddress, factoryId, auctionType, assetName, assetURI, assetImage, ipfsHash, creator, metadata } = req.body;
     const auction = await Auction.create({
       contractAddress: contractAddress.toLowerCase(),
       factoryId,
@@ -53,6 +53,7 @@ router.post('/', async (req, res) => {
       assetName,
       assetURI:   assetURI   || '',
       assetImage: assetImage || '',
+      ipfsHash:   ipfsHash   || '',
       creator:    creator.toLowerCase(),
       metadata:   metadata   || {},
     });

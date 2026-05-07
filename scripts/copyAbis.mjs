@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 
-const CONTRACTS = ['AuctionFactory', 'DutchAuction', 'BlindAuction', 'FractionalAuction'];
+const CONTRACTS = ['AuctionFactory', 'DutchAuction', 'BlindAuction', 'FractionalAuction', 'MockPriceOracle'];
 const artifactsDir = path.join(root, 'artifacts', 'contracts');
 const outDir       = path.join(root, 'frontend', 'src', 'contracts', 'abis');
 

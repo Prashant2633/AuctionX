@@ -38,7 +38,7 @@ const AUCTION_TYPES = [
 ]
 
 const DEFAULT_FORM = {
-  assetName: '', assetURI: '',
+  assetName: '', assetURI: '', ipfsHash: '',
   startPrice: '', reservePrice: '', duration: '3600',
   biddingDuration: '1800', revealDuration: '900',
   targetPrice: '', totalTokens: '1000000', tokenName: '', tokenSymbol: '',
@@ -51,10 +51,35 @@ export default function CreateAuctionPage() {
   const [selectedType, setSelectedType] = useState('DUTCH')
   const [form, setForm]   = useState(DEFAULT_FORM)
   const [loading, setLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [txHash, setTxHash] = useState(null)
   const [createdAddress, setCreatedAddress] = useState(null)
 
   const update = (field, value) => setForm(f => ({ ...f, [field]: value }))
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/ipfs/upload', {
+        method: 'POST',
+        body: formData
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      update('ipfsHash', data.hash);
+      toast.success('Document uploaded to IPFS!');
+    } catch (err) {
+      toast.error('Failed to upload file');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleCreate = async () => {
     if (!isConnected) { connect(); return }
@@ -70,7 +95,7 @@ export default function CreateAuctionPage() {
       if (selectedType === 'DUTCH') {
         if (!form.startPrice || !form.reservePrice) { toast.error('Enter start and reserve price'); setLoading(false); return }
         tx = await factory.createDutchAuction(
-          form.assetName, form.assetURI || 'ipfs://demo',
+          form.assetName, form.assetURI || 'ipfs://demo', form.ipfsHash || '',
           ethers.parseEther(form.startPrice),
           ethers.parseEther(form.reservePrice),
           Number(form.duration)
@@ -78,7 +103,7 @@ export default function CreateAuctionPage() {
       } else if (selectedType === 'BLIND') {
         if (!form.reservePrice) { toast.error('Enter reserve price'); setLoading(false); return }
         tx = await factory.createBlindAuction(
-          form.assetName, form.assetURI || 'ipfs://demo',
+          form.assetName, form.assetURI || 'ipfs://demo', form.ipfsHash || '',
           Number(form.biddingDuration),
           Number(form.revealDuration),
           ethers.parseEther(form.reservePrice)
@@ -88,7 +113,7 @@ export default function CreateAuctionPage() {
           toast.error('Fill all fractional fields'); setLoading(false); return
         }
         tx = await factory.createFractionalAuction(
-          form.assetName, form.assetURI || 'ipfs://demo',
+          form.assetName, form.assetURI || 'ipfs://demo', form.ipfsHash || '',
           ethers.parseEther(form.targetPrice),
           BigInt(form.totalTokens),
           Number(form.duration),
@@ -138,6 +163,7 @@ export default function CreateAuctionPage() {
             auctionType: selectedType,
             assetName: form.assetName,
             assetURI: form.assetURI,
+            ipfsHash: form.ipfsHash,
             creator: receipt.from,
           })
         })
@@ -253,6 +279,24 @@ export default function CreateAuctionPage() {
             <div style={{ position: 'relative' }}>
               <Upload size={14} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
               <input id="asset-uri" className="input-glass" placeholder="ipfs://Qm... or https://..." value={form.assetURI} onChange={e => update('assetURI', e.target.value)} style={{ paddingLeft: 40 }} />
+            </div>
+          </div>
+
+          <div style={{ marginBottom: 28 }}>
+            <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6, fontWeight: 500 }}>
+              Decentralized Document Upload (IPFS)
+            </label>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <label style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.05)', border: '1px dashed rgba(255,255,255,0.2)', padding: '10px 16px', borderRadius: 8 }}>
+                <Upload size={16} color="#94a3b8" />
+                <span style={{ fontSize: 13, color: '#e2e8f0' }}>{uploading ? 'Uploading...' : 'Choose File'}</span>
+                <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} disabled={uploading} />
+              </label>
+              {form.ipfsHash && (
+                <div style={{ fontSize: 12, color: '#10b981', background: 'rgba(16,185,129,0.1)', padding: '4px 8px', borderRadius: 4, fontFamily: 'monospace' }}>
+                  {form.ipfsHash.slice(0, 10)}...{form.ipfsHash.slice(-8)}
+                </div>
+              )}
             </div>
           </div>
 

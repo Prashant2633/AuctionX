@@ -194,11 +194,18 @@ export default function AuctionDetailPage() {
               <h1 style={{ fontSize: 28, fontWeight: 900, fontFamily: "'Space Grotesk', sans-serif", marginBottom: 8 }}>
                 {auction?.assetName || 'Unknown Asset'}
               </h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                 <a href={`https://etherscan.io/address/${address}`} target="_blank" rel="noopener noreferrer"
                    style={{ color: '#64748b', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}>
                   {address?.slice(0,8)}...{address?.slice(-6)} <ExternalLink size={12}/>
                 </a>
+                
+                {auction?.ipfsHash && (
+                  <a href={`/api/ipfs/${auction.ipfsHash}`} target="_blank" rel="noopener noreferrer"
+                     style={{ color: '#10b981', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', background: 'rgba(16,185,129,0.1)', padding: '2px 8px', borderRadius: 4, border: '1px solid rgba(16,185,129,0.2)' }}>
+                    IPFS Specs <ExternalLink size={12}/>
+                  </a>
+                )}
               </div>
             </div>
           </motion.div>

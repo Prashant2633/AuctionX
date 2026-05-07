@@ -17,17 +17,29 @@ async function main() {
   console.log("Deploying with account:", deployer.address);
   console.log("Account balance:", (await provider.getBalance(deployer.address)).toString());
 
-  // Load the compiled Factory artifact
+  // Load artifacts
   const factoryArtifactPath = path.join(__dirname, "../artifacts/contracts/AuctionFactory.sol/AuctionFactory.json");
-  if (!fs.existsSync(factoryArtifactPath)) {
-    console.error("\n❌ Error: Artifact not found. Please wait for Hardhat to compile or run 'npx hardhat compile' first.");
+  const oracleArtifactPath = path.join(__dirname, "../artifacts/contracts/MockPriceOracle.sol/MockPriceOracle.json");
+  
+  if (!fs.existsSync(factoryArtifactPath) || !fs.existsSync(oracleArtifactPath)) {
+    console.error("\n❌ Error: Artifacts not found. Please wait for Hardhat to compile or run 'npx hardhat compile' first.");
     process.exit(1);
   }
 
   const factoryArtifact = JSON.parse(fs.readFileSync(factoryArtifactPath, "utf8"));
+  const oracleArtifact = JSON.parse(fs.readFileSync(oracleArtifactPath, "utf8"));
   
   // Manually track nonces to prevent "nonce too low" errors on fast local networks
   let currentNonce = await provider.getTransactionCount(deployer.address);
+
+  // Deploy MockPriceOracle
+  console.log("\nDeploying MockPriceOracle...");
+  const Oracle = new ethers.ContractFactory(oracleArtifact.abi, oracleArtifact.bytecode, deployer);
+  // Initial price $3,450.00 with 8 decimals = 345000000000
+  const oracle = await Oracle.deploy(345000000000n, { nonce: currentNonce++ });
+  await oracle.waitForDeployment();
+  const oracleAddress = await oracle.getAddress();
+  console.log("✅ MockPriceOracle deployed to:", oracleAddress);
 
   // Deploy AuctionFactory
   console.log("\nDeploying AuctionFactory...");
@@ -38,6 +50,12 @@ async function main() {
   const factoryAddress = await factory.getAddress();
   console.log("✅ AuctionFactory deployed to:", factoryAddress);
 
+  // Set oracle in factory
+  console.log("\nSetting oracle in Factory...");
+  const setOracleTx = await factory.setPriceOracle(oracleAddress, { nonce: currentNonce++ });
+  await setOracleTx.wait();
+  console.log("✅ Oracle set in factory.");
+
   // Create sample auctions for demo
   console.log("\nCreating sample auctions...");
 
@@ -45,6 +63,7 @@ async function main() {
   const dutchTx = await factory.createDutchAuction(
     "Cosmic Genesis NFT #001",
     "ipfs://QmSampleCID1",
+    "", // ipfsHash
     ethers.parseEther("1.0"),    // 1 ETH start
     ethers.parseEther("0.1"),    // 0.1 ETH reserve
     3600,                         // 1 hour
@@ -57,6 +76,7 @@ async function main() {
   const blindTx = await factory.createBlindAuction(
     "Nebula Art Collection",
     "ipfs://QmSampleCID2",
+    "", // ipfsHash
     1800,  // 30 min bidding
     900,   // 15 min reveal
     ethers.parseEther("0.05"),  // reserve
@@ -69,6 +89,7 @@ async function main() {
   const fracTx = await factory.createFractionalAuction(
     "Rare Picasso Sketch",
     "ipfs://QmSampleCID3",
+    "", // ipfsHash
     ethers.parseEther("5.0"),  // target 5 ETH
     1000000,                    // 1M tokens
     7200,                       // 2 hours
@@ -84,6 +105,7 @@ async function main() {
     network: "localhost",
     chainId: "31337",
     factory: factoryAddress,
+    oracle: oracleAddress,
     deployedAt: new Date().toISOString(),
   };
 
